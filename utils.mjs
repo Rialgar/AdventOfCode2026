@@ -348,7 +348,7 @@ export function initMap(width, height, value, fallback){
 }
 
 export function copyMap(map){
-    return initMapFactory(map.width, map.height, (x, y) => map.get(x, y), map.fallback);
+    return initMapFactory(map.width, map.height, (x, y) => map.get(x, y).data, map.fallback);
 }
 
 export function initMapFactory(width, height, factory, fallback){
