@@ -5,43 +5,23 @@ import { leftPad, readLines } from "../utils.mjs";
  * @param {String} line 
  * @returns {Set<String>}
  */
-function getColors(line){
+function getColors(line) {
     const colors = new Set();
     for (let i = 0; i < line.length; i++) {
         const color = line[i];
-        if(color != "?"){
+        if (color != "?") {
             colors.add(color);
         }
     }
     return colors;
 }
 
-/**
- * 
- * @param {String} instructions 
- * @param {String} line
- * @returns {boolean}
- */
-function check(instructions, line){
-    let attempt = instructions;
-    while(attempt.length < line.length){
-        attempt = attempt + instructions;
-    }
-    attempt = attempt.substring(0, line.length);
-    for (let i = 0; i < line.length; i++) {
-        if(line[i] !== '?' && attempt[i] !== line[i]){
-            return false;
-        }
-    }
-    return true;
-}
-
-function findShortest(line){
+function findShortest(line) {
     const colors = Array.from(getColors(line));
-    if(colors.length <= 1){
+    if (colors.length <= 1) {
         return 1;
     }
-    for(let l = colors.length; l <= line.length; l++){
+    lengthLoop: for (let l = colors.length; l <= line.length; l++) {
         /**
          * TODO sketch:
          * start 'attempt' with all ?
@@ -49,20 +29,36 @@ function findShortest(line){
          * if attempt and line missmatch, continue
          * if we make it to the end without missmatch, we found the min line (remaining ? are fine)
          */
+        let attempt = (new Array(l)).fill('?');
+        for (let windowStart = 0; windowStart < line.length; windowStart += l) {
+            for (let i = 0; i < l && windowStart + i < line.length; i++) {
+                const target = line[windowStart + i];
+                if (target !== '?') {
+                    const current = attempt[i];
+                    switch (current) {
+                        case '?':
+                            attempt[i] = target;
+                        case target:
+                            break;
+                        default:
+                            continue lengthLoop;
+                    }
+                }
+            }
+        }
+        return l;
     }
     console.error("no solution found, code buggy", line, colors);
     throw new Error("no solution found for line");
 }
 
-async function solve (file){
+async function solve(file) {
     let sum = 0;
 
     const lines = await readLines(file);
+    const line = lines.join('');
 
-    // TODO concat instead of checking each line individualy (after checking better algo works using the lines)
-    for(const line of lines){
-        sum += findShortest(line);
-    }
+    sum += findShortest(line);
 
     console.log(`Solution for ${file} is: `, sum);
 }
