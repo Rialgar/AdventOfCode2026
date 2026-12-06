@@ -714,6 +714,10 @@ export function scale2D({x, y}, scale){
     return {x: x*scale, y: y*scale};
 }
 
+export function rotateClockwise({ x, y }, { x: cx, y: cy } = { x: 0, y: 0 }) {
+    return { x: cx + (cy - y), y: cy + (x - cx) };
+}
+
 /**
  *
  * @param {{position: {x:Number, y:Number}, velocity: {x:Number, y:Number}}} line1
