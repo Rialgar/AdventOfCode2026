@@ -13,6 +13,7 @@ const parsers = [
             return () => ({ x, y });
         },
         argsBuilder: () => [],
+        inversionsBuilder: () => [],
         type: 'const'
     },
     {
@@ -23,6 +24,17 @@ const parsers = [
             return ({ x, y }) => ({ x: x + dx, y: y + dy });
         },
         argsBuilder: match => [match[4]],
+        inversionsBuilder: match => {
+            const dx = parseInt(match[2]);
+            const dy = parseInt(match[3]);
+            return [
+                {
+                    func: ({ x, y }) => ({ x: x - dx, y: y - dy }),
+                    args: [match[1]],
+                    type: 'offsetInverse'
+                }
+            ]
+        },
         type: 'offset'
     },
     {
@@ -31,6 +43,20 @@ const parsers = [
             return ({ x: x1, y: y1 }, { x: x2, y: y2 }) => ({ x: (x1 + x2) / 2, y: (y1 + y2) / 2 });
         },
         argsBuilder: match => [match[2], match[3]],
+        inversionsBuilder: match => {
+            return [
+                {
+                    func: ({ x: cx, y: cy }, { x: x2, y: y2 }) => ({ x: 2 * cx - x2, y: 2 * cy - y2 }),
+                    args: [match[1], match[3]],
+                    type: 'centerInverse1'
+                },
+                {
+                    func: ({ x: cx, y: cy }, { x: x1, y: y1 }) => ({ x: 2 * cx - x1, y: 2 * cy - y1 }),
+                    args: [match[1], match[2]],
+                    type: 'centerInverse2'
+                }
+            ]
+        },
         type: 'center'
     },
 ]
@@ -38,6 +64,9 @@ const parsers = [
 async function solve(file) {
     const lines = await readLines(file);
 
+    // TODO we are not unique forwards NOR backwards
+    // so we need to build a proper graph to search
+    // a simple map and stack won't cut it
     const calculations = {};
     for (const line of lines) {
         for (const parser of parsers) {
@@ -47,24 +76,37 @@ async function solve(file) {
                     name: match[1],
                     func: parser.funcBuilder(match),
                     args: parser.argsBuilder(match),
-                    type: parser.type
+                    type: parser.type,
+                    inversions: parser.inversionsBuilder(match)
                 }
             }
         }
-    }    
+    }
 
-    const solutionStack = [
-        calculations['SHOVEL']
-    ];
+    const solutionStack = [];
 
     const unknowns = [
-        ...calculations['SHOVEL'].args
+        'X'
     ];
+
+    const calcList = Object.values(calculations);
 
     while (unknowns.length > 0) {
         const next = unknowns.shift();
-        solutionStack.push(calculations[next]);
-        unknowns.push(...calculations[next].args);
+        if(calculations[next]){
+            solutionStack.push(calculations[next]);
+            unknowns.push(...calculations[next].args);
+        } else {
+            const matches = calcList.filter(calc => calc.args.some(a => a === next));
+            if(matches.length !== 1){
+                console.log('och nö!', next, matches);
+                process.exit(1);
+            }
+            const calc = matches[0].inversions[matches[0].args.indexOf(next)];
+            solutionStack.push(calc);
+            unknowns.push(...calc.args);
+        }
+            
     }
 
     while (solutionStack.length > 0) {
@@ -77,6 +119,4 @@ async function solve(file) {
     console.log(`Solution for ${file} is ${result.x},${result.y}`);
 }
 
-await solve('./example');
-console.log('===')
 await solve('./input');
