@@ -865,3 +865,7 @@ export const bigMath = {
       return value
     },
   }
+
+  export function reverse(string){
+    return Array.from(string).reverse().join('');
+  }
